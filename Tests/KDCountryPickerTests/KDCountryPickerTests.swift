@@ -103,4 +103,21 @@ final class KDCountryPickerTests: XCTestCase {
             XCTAssertNil(vm.autoDetectedCountry)
         }
     }
+    
+    // Test 7: Backward Compatibility of CountriesView Initializer
+    func testBackwardCompatibleInitializer() {
+        let model = CountryModel(isoCode: "LK", digitCode: "94")
+        
+        // Old syntax: CountriesView(selectedCountryModel: model, getSelectedModel: { ... })
+        let view1 = CountriesView(selectedCountryModel: model, getSelectedModel: { selected in
+            XCTAssertEqual(selected.isoCode, "LK")
+        })
+        XCTAssertNotNil(view1)
+        
+        // Old syntax with trailing closure: CountriesView(selectedCountryModel: model) { ... }
+        let view2 = CountriesView(selectedCountryModel: model) { selected in
+            XCTAssertEqual(selected.isoCode, "LK")
+        }
+        XCTAssertNotNil(view2)
+    }
 }
