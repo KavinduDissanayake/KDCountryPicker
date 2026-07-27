@@ -47,3 +47,26 @@ public class CountryPickerConfig {
         self.showAutoDetect = showAutoDetect
     }
 }
+
+// MARK: - Cross-Platform Color Helpers
+extension Color {
+    static var platformSecondaryBackground: Color {
+        #if canImport(UIKit)
+        return Color(uiColor: .secondarySystemBackground)
+        #elseif canImport(AppKit)
+        return Color(nsColor: .windowBackgroundColor)
+        #else
+        return Color.gray.opacity(0.15)
+        #endif
+    }
+    
+    static var platformSystemGray5: Color {
+        #if canImport(UIKit)
+        return Color(uiColor: .systemGray5)
+        #elseif canImport(AppKit)
+        return Color(nsColor: .controlBackgroundColor)
+        #else
+        return Color.gray.opacity(0.2)
+        #endif
+    }
+}

@@ -18,7 +18,7 @@ import SwiftUI
                 .font(.system(size: 17))
                 .padding(7)
                 .padding(.horizontal, 25)
-                .background(Color(.systemGray5))
+                .background(Color.platformSystemGray5)
                 .cornerRadius(8)
                 .overlay(
                     HStack {

@@ -100,7 +100,7 @@ public struct CountriesView: View {
                                 }
                                 .padding(.vertical, 8)
                                 .padding(.horizontal, 2)
-                                .background(Color(.secondarySystemBackground).opacity(0.85))
+                                .background(Color.platformSecondaryBackground.opacity(0.85))
                                 .cornerRadius(8)
                                 .padding(.trailing, 4)
                             }
