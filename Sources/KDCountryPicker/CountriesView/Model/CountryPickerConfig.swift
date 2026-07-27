@@ -54,7 +54,7 @@ extension Color {
         #if canImport(UIKit)
         return Color(uiColor: .secondarySystemBackground)
         #elseif canImport(AppKit)
-        return Color(nsColor: .windowBackgroundColor)
+        return Color(NSColor.windowBackgroundColor)
         #else
         return Color.gray.opacity(0.15)
         #endif
@@ -64,7 +64,7 @@ extension Color {
         #if canImport(UIKit)
         return Color(uiColor: .systemGray5)
         #elseif canImport(AppKit)
-        return Color(nsColor: .controlBackgroundColor)
+        return Color(NSColor.controlBackgroundColor)
         #else
         return Color.gray.opacity(0.2)
         #endif

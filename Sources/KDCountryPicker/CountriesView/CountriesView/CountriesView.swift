@@ -112,7 +112,9 @@ public struct CountriesView: View {
                 }
             }
         }
+        #if os(iOS)
         .navigationBarHidden(true)
+        #endif
         .edgesIgnoringSafeArea(.all)
     }
 }
