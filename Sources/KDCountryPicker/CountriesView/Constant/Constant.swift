@@ -260,7 +260,6 @@ let isoToDigitCountryCodeDictionary: [String: String] = [
     "VI": "1340",
     "XK": "383"
 ]
-
-
-let staticCountryList = isoToDigitCountryCodeDictionary.map { CountryModel(isoCode: $0.key, digitCode: $0.value) }
-
+let staticCountryList = isoToDigitCountryCodeDictionary
+    .map { CountryModel(isoCode: $0.key, digitCode: $0.value) }
+    .sorted { ($0.country ?? "") < ($1.country ?? "") }

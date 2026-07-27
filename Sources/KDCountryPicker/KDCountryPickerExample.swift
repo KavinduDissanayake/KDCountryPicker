@@ -51,10 +51,18 @@ public struct KDCountryPickerExample: View {
                 .sheet(isPresented: $showingModalView) {
                     VStack{
                         cancleHeader
-                        CountriesView(selectedCountryModel: selectedCountryModel,getSelectedModel:{ selectedCountry in
-                            self.showingModalView.toggle()
-                            selectedCountryModel = selectedCountry
-                        })
+                        CountriesView(
+                            selectedCountryModel: selectedCountryModel,
+                            config: CountryPickerConfig(
+                                favoriteCountries: ["LK", "US", "GB", "CA", "SG"],
+                                showFavorites: true,
+                                showAutoDetect: true
+                            ),
+                            getSelectedModel: { selectedCountry in
+                                self.showingModalView.toggle()
+                                selectedCountryModel = selectedCountry
+                            }
+                        )
                     }
                 }
         }//:ZStack

@@ -1,34 +1,35 @@
-//
-//  CountryRow.swift
-//  
-//
-//  Created by Kavindu Dissanayake on 2023-01-28.
-//
-
 import SwiftUI
 
 struct CountryRow: View {
-   var countryModel:CountryModel
-    var isSelected: Binding<Bool>
+    var countryModel: CountryModel
+    var config: CountryPickerConfig
 
     var body: some View {
-        HStack {
-            if  countryModel.isSelected {
+        HStack(spacing: 12) {
+            if countryModel.isSelected {
                 Image(systemName: "checkmark")
-                    .foregroundColor(.primary)
+                    .foregroundColor(config.checkmarkColor)
+                    .font(config.font)
             }
-            Text(countryModel.flag ?? "")
-            Text(countryModel.dialingCode ?? "")
-            Spacer()
-            Text(Locale.current.localizedString(forRegionCode: countryModel.dialingCode ?? "") ?? "")
+            
+            if config.showFlag, let flag = countryModel.flag {
+                Text(flag)
+                    .font(.system(size: config.flagSize))
+            }
+            
             Text(countryModel.country ?? "")
+                .font(config.font)
+                .foregroundColor(config.textColor)
+            
+            Spacer()
+            
+            if config.showDialingCode, let dialCode = countryModel.dialingCode {
+                Text(dialCode)
+                    .font(config.dialingCodeFont)
+                    .foregroundColor(config.dialingCodeColor)
+            }
         }
+        .padding(config.rowPadding)
+        .frame(height: config.rowHeight)
     }
 }
-
-
-//struct SwiftUIView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        SwiftUIView()
-//    }
-//}

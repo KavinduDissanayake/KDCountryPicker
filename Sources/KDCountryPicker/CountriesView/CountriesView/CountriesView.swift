@@ -8,104 +8,150 @@
 import SwiftUI
 
 public struct CountriesView: View {
+    @ObservedObject var vm: CountriesVM
+    var getSelectedModel: (CountryModel) -> Void
     
-    @ObservedObject var vm = CountriesVM()
-    var getSelectedModel : (CountryModel) -> ()
-    
-    public init(selectedCountryModel: CountryModel? = nil,getSelectedModel: @escaping (CountryModel) -> Void) {
-        vm  =  CountriesVM(selectedCountryModel: selectedCountryModel)
+    public init(selectedCountryModel: CountryModel? = nil, config: CountryPickerConfig = CountryPickerConfig(), getSelectedModel: @escaping (CountryModel) -> Void) {
+        self.vm = CountriesVM(selectedCountryModel: selectedCountryModel, config: config)
         self.getSelectedModel = getSelectedModel
     }
     
     public var body: some View {
-        
         ZStack {
-            
-            VStack{
-                PickerSerachBar(text: $vm.searchText)
+            VStack {
+                PickerSerachBar(text: $vm.searchText, config: vm.config)
                 
                 GeometryReader { geometry in
-                    
-                    ScrollViewReader { value in
-                        
-                        VStack(alignment: .center, spacing: 20) {
-                            List{
-                                ForEach(Array(vm.filteredCountryList.enumerated()), id: \.offset) { index, countryModel in
-                                    // index and item are both safe to use here
-                                    CountryRow(countryModel: countryModel, isSelected: self.$vm.filteredCountryList[index].isSelected)
-                                        .id(countryModel.digitCode)
-                                        .onTapGesture {
-                                            self.toggleSelection(for: countryModel)
-                                            self.getSelectedModel(countryModel)
+                    ScrollViewReader { proxy in
+                        ZStack(alignment: .trailing) {
+                            List {
+                                // 1. Search Results Mode
+                                if !vm.searchText.isEmpty {
+                                    Section(header: Text("Search Results")
+                                        .font(vm.config.headerFont)
+                                        .foregroundColor(vm.config.headerTextColor)) {
+                                        ForEach(vm.filteredCountryList) { countryModel in
+                                            CountryRow(countryModel: countryModel, config: vm.config)
+                                                .onTapGesture {
+                                                    vm.selectCountry(countryModel)
+                                                    self.getSelectedModel(countryModel)
+                                                }
                                         }
+                                    }
+                                } else {
+                                    // 2. Normal Mode with Pinned Sections & Groups
+                                    
+                                    // Suggested (Auto-detected) Country
+                                    if let auto = vm.autoDetectedCountry {
+                                        Section(header: Text("Suggested Country")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
+                                            CountryRow(countryModel: auto, config: vm.config)
+                                                .onTapGesture {
+                                                    vm.selectCountry(auto)
+                                                    self.getSelectedModel(auto)
+                                                }
+                                        }
+                                    }
+                                    
+                                    // Recently Used Countries
+                                    if !vm.recentCountries.isEmpty {
+                                        Section(header: Text("Recent")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
+                                            ForEach(vm.recentCountries) { countryModel in
+                                                CountryRow(countryModel: countryModel, config: vm.config)
+                                                    .onTapGesture {
+                                                        vm.selectCountry(countryModel)
+                                                        self.getSelectedModel(countryModel)
+                                                    }
+                                            }
+                                        }
+                                    }
+
+                                    // Pinned Favorites
+                                    if !vm.favoriteCountries.isEmpty {
+                                        Section(header: Text("Favorites")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
+                                            ForEach(vm.favoriteCountries) { countryModel in
+                                                CountryRow(countryModel: countryModel, config: vm.config)
+                                                    .onTapGesture {
+                                                        vm.selectCountry(countryModel)
+                                                        self.getSelectedModel(countryModel)
+                                                    }
+                                            }
+                                        }
+                                    }
+                                    
+                                    // Alphabetical Groups (A-Z)
+                                    ForEach(vm.groupedCountries, id: \.letter) { group in
+                                        Section(header: Text(group.letter)
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)
+                                            .id(group.letter)) {
+                                            ForEach(group.countries) { countryModel in
+                                                CountryRow(countryModel: countryModel, config: vm.config)
+                                                    .id(countryModel.isoCode)
+                                                    .onTapGesture {
+                                                        vm.selectCountry(countryModel)
+                                                        self.getSelectedModel(countryModel)
+                                                    }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             .listStyle(PlainListStyle())
-                            .padding(.horizontal,20)
+                            .background(vm.config.listBackgroundColor)
+                            .padding(.horizontal, 10)
                             
-                            Spacer()
-                            
-                        }//:VStack
-                        
-                        Text("")
-                            .onAppear{
-                                autoForuces(value: value)
+                            // 3. A-Z Vertical Quick Scroll Index Overlay (only when not searching)
+                            if vm.searchText.isEmpty && vm.filteredCountryList.count > 10 {
+                                VStack(spacing: 3) {
+                                    ForEach(vm.groupedCountries.map { $0.letter }, id: \.self) { letter in
+                                        Button(action: {
+                                            withAnimation {
+                                                proxy.scrollTo(letter, anchor: .top)
+                                            }
+                                        }) {
+                                            Text(letter)
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundColor(.blue)
+                                                .frame(width: 16, height: 16)
+                                        }
+                                        .buttonStyle(PlainButtonStyle())
+                                    }
+                                }
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 2)
+                                .background(Color.platformSecondaryBackground.opacity(0.85))
+                                .cornerRadius(8)
+                                .padding(.trailing, 4)
                             }
-                    }//:ScrollView
-                    //.frame(width: geometry.size.width)
-                }//:GeometryReader
-            }//:VStack
-            
-            
-        }//:ZStack
-        .navigationBarHidden(true)
-        .edgesIgnoringSafeArea(.all)
-        
-    }
-    
-    
-}
-
-
-//AutoFroucesView
-extension CountriesView {
-    
-    func autoForuces(value: ScrollViewProxy){
-        guard let model = vm.selectedCountryModel else  {  return }
-        //chnage value selected model
-        for (index, item) in vm.filteredCountryList.enumerated() {
-            if model == item {
-                vm.filteredCountryList[index].isSelected = true
+                        }
+                        .onAppear {
+                            autoFocus(proxy: proxy)
+                        }
+                    }
+                }
             }
         }
-        withAnimation {
-            value.scrollTo(model.digitCode)
-        }
+        #if os(iOS)
+        .navigationBarHidden(true)
+        #endif
+        .edgesIgnoringSafeArea(.all)
     }
-    
 }
 
-//Toggle View
+// Auto-Scroll Feature to position the selected item in the list
 extension CountriesView {
-    private func toggleSelectionList(for country: CountryModel, in list: inout [CountryModel]) {
-        // Unselect all countries
-        for (index, _) in list.enumerated() {
-            list[index].isSelected = false
+    func autoFocus(proxy: ScrollViewProxy) {
+        guard let model = vm.selectedCountryModel else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            withAnimation {
+                proxy.scrollTo(model.isoCode, anchor: .center)
+            }
         }
-        // Toggle the selected country
-        if let index = list.firstIndex(where: { $0.id == country.id }) {
-            list[index].isSelected.toggle()
-        }
-    }
-    
-    private func toggleSelection(for country: CountryModel) {
-        toggleSelectionList(for: country, in: &vm.filteredCountryList)
-        toggleSelectionList(for: country, in: &vm.tempList)
     }
 }
-
-//struct SwiftUIView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        SwiftUIView()
-//    }
-//}
