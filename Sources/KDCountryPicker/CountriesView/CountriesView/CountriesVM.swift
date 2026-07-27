@@ -13,13 +13,16 @@ class CountriesVM: ObservableObject {
     @Published var tempList: [CountryModel] = []
     @Published var favoriteCountries: [CountryModel] = []
     @Published var autoDetectedCountry: CountryModel? = nil
-    
-    var config: CountryPickerConfig
+    @Published var recentCountries: [CountryModel] = []
 
-    init(selectedCountryModel: CountryModel? = nil, config: CountryPickerConfig = CountryPickerConfig()) {
+    var config: CountryPickerConfig
+    let recentCountriesStore: RecentCountriesStore
+
+    init(selectedCountryModel: CountryModel? = nil, config: CountryPickerConfig = CountryPickerConfig(), recentCountriesStore: RecentCountriesStore = RecentCountriesStore()) {
         self.selectedCountryModel = selectedCountryModel
         self.config = config
-        
+        self.recentCountriesStore = recentCountriesStore
+
         // Initialize list and mark current selection
         var list = staticCountryList
         if let selected = selectedCountryModel {
@@ -49,6 +52,20 @@ class CountriesVM: ObservableObject {
                 }
                 self.autoDetectedCountry = auto
             }
+        }
+
+        // Setup Recently Used Countries
+        if config.showRecents {
+            let recentISOCodes = recentCountriesStore.load()
+            var recents = recentISOCodes.compactMap { isoCode in
+                list.first { $0.isoCode.uppercased() == isoCode.uppercased() }
+            }
+            if let selected = selectedCountryModel {
+                for i in 0..<recents.count {
+                    recents[i].isSelected = (recents[i] == selected)
+                }
+            }
+            self.recentCountries = recents
         }
     }
     
@@ -84,6 +101,23 @@ class CountriesVM: ObservableObject {
         if var auto = autoDetectedCountry {
             auto.isSelected = (auto == country)
             autoDetectedCountry = auto
+        }
+
+        // Update recently used countries
+        if config.showRecents {
+            var selectedCountry = country
+            selectedCountry.isSelected = true
+
+            var updatedRecents = recentCountries.filter { $0 != country }
+            updatedRecents.insert(selectedCountry, at: 0)
+            updatedRecents = Array(updatedRecents.prefix(config.maxRecentCountries))
+
+            for i in 0..<updatedRecents.count {
+                updatedRecents[i].isSelected = (updatedRecents[i] == country)
+            }
+
+            recentCountries = updatedRecents
+            recentCountriesStore.save(updatedRecents.map { $0.isoCode })
         }
     }
 }

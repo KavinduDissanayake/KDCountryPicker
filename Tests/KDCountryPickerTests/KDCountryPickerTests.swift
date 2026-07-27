@@ -12,7 +12,9 @@ final class KDCountryPickerTests: XCTestCase {
         XCTAssertEqual(config.favoriteCountries, [])
         XCTAssertTrue(config.showFavorites)
         XCTAssertTrue(config.showAutoDetect)
-        
+        XCTAssertTrue(config.showRecents)
+        XCTAssertEqual(config.maxRecentCountries, 5)
+
         // Assert new styling configuration default values
         XCTAssertEqual(config.flagSize, 25)
         XCTAssertNil(config.rowHeight)
@@ -129,5 +131,115 @@ final class KDCountryPickerTests: XCTestCase {
             XCTAssertEqual(selected.isoCode, "LK")
         }
         XCTAssertNotNil(view2)
+    }
+
+    // MARK: - Recently Used Countries
+
+    private func makeIsolatedStore() -> RecentCountriesStore {
+        let suiteName = "KDCountryPickerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        return RecentCountriesStore(defaults: defaults)
+    }
+
+    // Test 8: A selected country is added to Recents
+    func testRecentCountriesAddedOnSelection() {
+        let vm = CountriesVM(recentCountriesStore: makeIsolatedStore())
+
+        guard let lkCountry = vm.tempList.first(where: { $0.isoCode == "LK" }) else {
+            XCTFail("LK not found in country list")
+            return
+        }
+
+        vm.selectCountry(lkCountry)
+
+        XCTAssertEqual(vm.recentCountries.count, 1)
+        XCTAssertEqual(vm.recentCountries.first?.isoCode, "LK")
+    }
+
+    // Test 9: Recents are ordered most-recent-first and de-duplicated
+    func testRecentCountriesOrderingAndDeduping() {
+        let vm = CountriesVM(recentCountriesStore: makeIsolatedStore())
+
+        guard let lkCountry = vm.tempList.first(where: { $0.isoCode == "LK" }),
+              let usCountry = vm.tempList.first(where: { $0.isoCode == "US" }) else {
+            XCTFail("Expected countries not found in country list")
+            return
+        }
+
+        vm.selectCountry(lkCountry)
+        vm.selectCountry(usCountry)
+        vm.selectCountry(lkCountry)
+
+        XCTAssertEqual(vm.recentCountries.map { $0.isoCode }, ["LK", "US"])
+    }
+
+    // Test 10: Recents respect the configured max count
+    func testRecentCountriesRespectsMaxLimit() {
+        let config = CountryPickerConfig(maxRecentCountries: 2)
+        let vm = CountriesVM(config: config, recentCountriesStore: makeIsolatedStore())
+
+        guard let lkCountry = vm.tempList.first(where: { $0.isoCode == "LK" }),
+              let usCountry = vm.tempList.first(where: { $0.isoCode == "US" }),
+              let gbCountry = vm.tempList.first(where: { $0.isoCode == "GB" }) else {
+            XCTFail("Expected countries not found in country list")
+            return
+        }
+
+        vm.selectCountry(lkCountry)
+        vm.selectCountry(usCountry)
+        vm.selectCountry(gbCountry)
+
+        XCTAssertEqual(vm.recentCountries.count, 2)
+        XCTAssertEqual(vm.recentCountries.map { $0.isoCode }, ["GB", "US"])
+    }
+
+    // Test 11: Recents persist across CountriesVM instances sharing a store
+    func testRecentCountriesPersistAcrossInstances() {
+        let suiteName = "KDCountryPickerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+
+        let vm1 = CountriesVM(recentCountriesStore: RecentCountriesStore(defaults: defaults))
+        guard let lkCountry = vm1.tempList.first(where: { $0.isoCode == "LK" }) else {
+            XCTFail("LK not found in country list")
+            return
+        }
+        vm1.selectCountry(lkCountry)
+
+        let vm2 = CountriesVM(recentCountriesStore: RecentCountriesStore(defaults: defaults))
+        XCTAssertEqual(vm2.recentCountries.map { $0.isoCode }, ["LK"])
+    }
+
+    // Test 12: isSelected flag stays in sync within the Recents list
+    func testRecentCountriesIsSelectedFlagUpdates() {
+        let vm = CountriesVM(recentCountriesStore: makeIsolatedStore())
+
+        guard let lkCountry = vm.tempList.first(where: { $0.isoCode == "LK" }),
+              let usCountry = vm.tempList.first(where: { $0.isoCode == "US" }) else {
+            XCTFail("Expected countries not found in country list")
+            return
+        }
+
+        vm.selectCountry(lkCountry)
+        vm.selectCountry(usCountry)
+
+        let recentLK = vm.recentCountries.first(where: { $0.isoCode == "LK" })
+        let recentUS = vm.recentCountries.first(where: { $0.isoCode == "US" })
+        XCTAssertFalse(recentLK?.isSelected ?? true)
+        XCTAssertTrue(recentUS?.isSelected ?? false)
+    }
+
+    // Test 13: Recents tracking can be disabled via config
+    func testRecentCountriesDisabledWhenConfigOff() {
+        let config = CountryPickerConfig(showRecents: false)
+        let vm = CountriesVM(config: config, recentCountriesStore: makeIsolatedStore())
+
+        guard let lkCountry = vm.tempList.first(where: { $0.isoCode == "LK" }) else {
+            XCTFail("LK not found in country list")
+            return
+        }
+
+        vm.selectCountry(lkCountry)
+
+        XCTAssertTrue(vm.recentCountries.isEmpty)
     }
 }

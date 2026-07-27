@@ -20,6 +20,8 @@ public class CountryPickerConfig {
     public var favoriteCountries: [String] // ISO codes (e.g. ["LK", "US", "GB"])
     public var showFavorites: Bool
     public var showAutoDetect: Bool
+    public var showRecents: Bool
+    public var maxRecentCountries: Int
     
     // UI Customization properties
     public var flagSize: CGFloat
@@ -46,6 +48,8 @@ public class CountryPickerConfig {
         favoriteCountries: [String] = [],
         showFavorites: Bool = true,
         showAutoDetect: Bool = true,
+        showRecents: Bool = true,
+        maxRecentCountries: Int = 5,
         flagSize: CGFloat = 25,
         rowHeight: CGFloat? = nil,
         rowPadding: EdgeInsets = EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0),
@@ -69,6 +73,8 @@ public class CountryPickerConfig {
         self.favoriteCountries = favoriteCountries
         self.showFavorites = showFavorites
         self.showAutoDetect = showAutoDetect
+        self.showRecents = showRecents
+        self.maxRecentCountries = maxRecentCountries
         self.flagSize = flagSize
         self.rowHeight = rowHeight
         self.rowPadding = rowPadding

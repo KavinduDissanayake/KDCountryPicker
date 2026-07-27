@@ -54,6 +54,21 @@ public struct CountriesView: View {
                                         }
                                     }
                                     
+                                    // Recently Used Countries
+                                    if !vm.recentCountries.isEmpty {
+                                        Section(header: Text("Recent")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
+                                            ForEach(vm.recentCountries) { countryModel in
+                                                CountryRow(countryModel: countryModel, config: vm.config)
+                                                    .onTapGesture {
+                                                        vm.selectCountry(countryModel)
+                                                        self.getSelectedModel(countryModel)
+                                                    }
+                                            }
+                                        }
+                                    }
+
                                     // Pinned Favorites
                                     if !vm.favoriteCountries.isEmpty {
                                         Section(header: Text("Favorites")
