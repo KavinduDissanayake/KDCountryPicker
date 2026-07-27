@@ -12,6 +12,16 @@ final class KDCountryPickerTests: XCTestCase {
         XCTAssertEqual(config.favoriteCountries, [])
         XCTAssertTrue(config.showFavorites)
         XCTAssertTrue(config.showAutoDetect)
+        
+        // Assert new styling configuration default values
+        XCTAssertEqual(config.flagSize, 25)
+        XCTAssertNil(config.rowHeight)
+        XCTAssertEqual(config.searchBarPlaceholder, "Search...")
+        XCTAssertEqual(config.searchBarCornerRadius, 8)
+        XCTAssertEqual(config.searchBarBackgroundColor, .platformSystemGray5)
+        XCTAssertEqual(config.searchBarTextColor, .primary)
+        XCTAssertEqual(config.listBackgroundColor, .clear)
+        XCTAssertEqual(config.headerTextColor, .secondary)
     }
     
     // Test 2: Search with Text (Name, Dialing Code, ISO Code)

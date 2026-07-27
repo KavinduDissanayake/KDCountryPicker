@@ -19,7 +19,7 @@ public struct CountriesView: View {
     public var body: some View {
         ZStack {
             VStack {
-                PickerSerachBar(text: $vm.searchText)
+                PickerSerachBar(text: $vm.searchText, config: vm.config)
                 
                 GeometryReader { geometry in
                     ScrollViewReader { proxy in
@@ -27,7 +27,9 @@ public struct CountriesView: View {
                             List {
                                 // 1. Search Results Mode
                                 if !vm.searchText.isEmpty {
-                                    Section(header: Text("Search Results")) {
+                                    Section(header: Text("Search Results")
+                                        .font(vm.config.headerFont)
+                                        .foregroundColor(vm.config.headerTextColor)) {
                                         ForEach(vm.filteredCountryList) { countryModel in
                                             CountryRow(countryModel: countryModel, config: vm.config)
                                                 .onTapGesture {
@@ -41,7 +43,9 @@ public struct CountriesView: View {
                                     
                                     // Suggested (Auto-detected) Country
                                     if let auto = vm.autoDetectedCountry {
-                                        Section(header: Text("Suggested Country")) {
+                                        Section(header: Text("Suggested Country")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
                                             CountryRow(countryModel: auto, config: vm.config)
                                                 .onTapGesture {
                                                     vm.selectCountry(auto)
@@ -52,7 +56,9 @@ public struct CountriesView: View {
                                     
                                     // Pinned Favorites
                                     if !vm.favoriteCountries.isEmpty {
-                                        Section(header: Text("Favorites")) {
+                                        Section(header: Text("Favorites")
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)) {
                                             ForEach(vm.favoriteCountries) { countryModel in
                                                 CountryRow(countryModel: countryModel, config: vm.config)
                                                     .onTapGesture {
@@ -65,7 +71,10 @@ public struct CountriesView: View {
                                     
                                     // Alphabetical Groups (A-Z)
                                     ForEach(vm.groupedCountries, id: \.letter) { group in
-                                        Section(header: Text(group.letter).id(group.letter)) {
+                                        Section(header: Text(group.letter)
+                                            .font(vm.config.headerFont)
+                                            .foregroundColor(vm.config.headerTextColor)
+                                            .id(group.letter)) {
                                             ForEach(group.countries) { countryModel in
                                                 CountryRow(countryModel: countryModel, config: vm.config)
                                                     .id(countryModel.isoCode)
@@ -79,6 +88,7 @@ public struct CountriesView: View {
                                 }
                             }
                             .listStyle(PlainListStyle())
+                            .background(vm.config.listBackgroundColor)
                             .padding(.horizontal, 10)
                             
                             // 3. A-Z Vertical Quick Scroll Index Overlay (only when not searching)

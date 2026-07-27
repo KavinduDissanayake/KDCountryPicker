@@ -14,7 +14,7 @@ struct CountryRow: View {
             
             if config.showFlag, let flag = countryModel.flag {
                 Text(flag)
-                    .font(config.flagFont)
+                    .font(.system(size: config.flagSize))
             }
             
             Text(countryModel.country ?? "")
@@ -29,6 +29,7 @@ struct CountryRow: View {
                     .foregroundColor(config.dialingCodeColor)
             }
         }
-        .padding(.vertical, 4)
+        .padding(config.rowPadding)
+        .frame(height: config.rowHeight)
     }
 }

@@ -9,17 +9,19 @@ import SwiftUI
 
  struct PickerSerachBar: View {
     @Binding var text: String
+    var config: CountryPickerConfig
 
     @State private var isEditing = false
 
      var body: some View {
         HStack {
-            TextField("Search...", text: $text)
-                .font(.system(size: 17))
+            TextField(config.searchBarPlaceholder, text: $text)
+                .font(config.searchBarFont)
+                .foregroundColor(config.searchBarTextColor)
                 .padding(7)
                 .padding(.horizontal, 25)
-                .background(Color.platformSystemGray5)
-                .cornerRadius(8)
+                .background(config.searchBarBackgroundColor)
+                .cornerRadius(config.searchBarCornerRadius)
                 .overlay(
                     HStack {
                         Image(systemName: "magnifyingglass")

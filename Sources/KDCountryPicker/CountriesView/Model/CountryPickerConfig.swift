@@ -21,6 +21,19 @@ public class CountryPickerConfig {
     public var showFavorites: Bool
     public var showAutoDetect: Bool
     
+    // UI Customization properties
+    public var flagSize: CGFloat
+    public var rowHeight: CGFloat?
+    public var rowPadding: EdgeInsets
+    public var searchBarPlaceholder: String
+    public var searchBarCornerRadius: CGFloat
+    public var searchBarBackgroundColor: Color
+    public var searchBarTextColor: Color
+    public var searchBarFont: Font
+    public var listBackgroundColor: Color
+    public var headerFont: Font
+    public var headerTextColor: Color
+    
     public init(
         showFlag: Bool = true,
         showDialingCode: Bool = true,
@@ -32,7 +45,18 @@ public class CountryPickerConfig {
         dialingCodeFont: Font = .body,
         favoriteCountries: [String] = [],
         showFavorites: Bool = true,
-        showAutoDetect: Bool = true
+        showAutoDetect: Bool = true,
+        flagSize: CGFloat = 25,
+        rowHeight: CGFloat? = nil,
+        rowPadding: EdgeInsets = EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0),
+        searchBarPlaceholder: String = "Search...",
+        searchBarCornerRadius: CGFloat = 8,
+        searchBarBackgroundColor: Color = .platformSystemGray5,
+        searchBarTextColor: Color = .primary,
+        searchBarFont: Font = .system(size: 17),
+        listBackgroundColor: Color = .clear,
+        headerFont: Font = .headline,
+        headerTextColor: Color = .secondary
     ) {
         self.showFlag = showFlag
         self.showDialingCode = showDialingCode
@@ -45,12 +69,23 @@ public class CountryPickerConfig {
         self.favoriteCountries = favoriteCountries
         self.showFavorites = showFavorites
         self.showAutoDetect = showAutoDetect
+        self.flagSize = flagSize
+        self.rowHeight = rowHeight
+        self.rowPadding = rowPadding
+        self.searchBarPlaceholder = searchBarPlaceholder
+        self.searchBarCornerRadius = searchBarCornerRadius
+        self.searchBarBackgroundColor = searchBarBackgroundColor
+        self.searchBarTextColor = searchBarTextColor
+        self.searchBarFont = searchBarFont
+        self.listBackgroundColor = listBackgroundColor
+        self.headerFont = headerFont
+        self.headerTextColor = headerTextColor
     }
 }
 
 // MARK: - Cross-Platform Color Helpers
 extension Color {
-    static var platformSecondaryBackground: Color {
+    public static var platformSecondaryBackground: Color {
         #if canImport(UIKit)
         return Color(uiColor: .secondarySystemBackground)
         #elseif canImport(AppKit)
@@ -60,7 +95,7 @@ extension Color {
         #endif
     }
     
-    static var platformSystemGray5: Color {
+    public static var platformSystemGray5: Color {
         #if canImport(UIKit)
         return Color(uiColor: .systemGray5)
         #elseif canImport(AppKit)
