@@ -1,6 +1,6 @@
 # KDCountryPicker
 
-![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange.svg)
+![Swift](https://img.shields.io/badge/Swift-5.7%2B-orange.svg)
 ![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20macOS%20%7C%20tvOS-lightgrey.svg)
 ![SPM](https://img.shields.io/badge/SPM-compatible-brightgreen.svg)
 [![Release](https://img.shields.io/github/v/tag/KavinduDissanayake/KDCountryPicker?label=release)](https://github.com/KavinduDissanayake/KDCountryPicker/releases)
@@ -16,9 +16,9 @@ A lightweight, highly configurable SwiftUI country picker and phone-code input c
 - **Apple Privacy Manifest (`PrivacyInfo.xcprivacy`)** — Bundled for App Store submission compliance.
 
 ## Requirements
-* iOS 14+ / macOS 11+ / tvOS 14+
-* Xcode 15+
-* Swift 5.9+
+* iOS 15+ / macOS 12+ / tvOS 15+
+* Xcode 14+
+* Swift 5.7+
 
 ## Installation
 

@@ -9,15 +9,18 @@ import SwiftUI
 
 public struct CountriesView: View {
     @StateObject private var vm: CountriesVM
+    private let externalSelectedCountry: CountryModel?
     private var getSelectedModel: (CountryModel) -> Void
 
     /// Closure-based initializer (backward-compatible).
+    /// Note: `config` is captured when the view initializes; selection updates sync automatically.
     public init(
         selectedCountryModel: CountryModel? = nil,
         config: CountryPickerConfig = CountryPickerConfig(),
         getSelectedModel: @escaping (CountryModel) -> Void
     ) {
         _vm = StateObject(wrappedValue: CountriesVM(selectedCountryModel: selectedCountryModel, config: config))
+        self.externalSelectedCountry = selectedCountryModel
         self.getSelectedModel = getSelectedModel
     }
 
@@ -28,6 +31,7 @@ public struct CountriesView: View {
         onSelect: ((CountryModel) -> Void)? = nil
     ) {
         _vm = StateObject(wrappedValue: CountriesVM(selectedCountryModel: selection.wrappedValue, config: config))
+        self.externalSelectedCountry = selection.wrappedValue
         self.getSelectedModel = { chosen in
             selection.wrappedValue = chosen
             onSelect?(chosen)
@@ -41,6 +45,7 @@ public struct CountriesView: View {
         onSelect: ((CountryModel) -> Void)? = nil
     ) {
         _vm = StateObject(wrappedValue: CountriesVM(selectedCountryModel: selection.wrappedValue, config: config))
+        self.externalSelectedCountry = selection.wrappedValue
         self.getSelectedModel = { chosen in
             selection.wrappedValue = chosen
             onSelect?(chosen)
@@ -174,6 +179,9 @@ public struct CountriesView: View {
         #if os(iOS)
         .navigationBarHidden(true)
         #endif
+        .onChange(of: externalSelectedCountry) { newSelection in
+            vm.syncExternalSelection(newSelection)
+        }
         .edgesIgnoringSafeArea(.all)
     }
 

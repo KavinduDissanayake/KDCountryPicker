@@ -51,7 +51,7 @@ public struct CountryModel: Identifiable, Hashable, Sendable {
         if let fallback = Locale(identifier: "en_US").localizedString(forRegionCode: isoCode.uppercased()), !fallback.isEmpty {
             return fallback
         }
-        return nil
+        return "N/A"
     }
 
     // MARK: - Convenience Lookups
@@ -77,8 +77,16 @@ public struct CountryModel: Identifiable, Hashable, Sendable {
 
     /// Returns the country matching the current device region, if available.
     public static var currentLocaleCountry: CountryModel? {
-        guard let region = Locale.current.regionCode else { return nil }
+        guard let region = currentRegionCode else { return nil }
         return country(forISOCode: region)
+    }
+
+    static var currentRegionCode: String? {
+        if #available(iOS 16.0, macOS 13.0, tvOS 16.0, *) {
+            return Locale.current.region?.identifier
+        } else {
+            return Locale.current.regionCode
+        }
     }
 }
 

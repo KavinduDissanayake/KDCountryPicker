@@ -60,7 +60,7 @@ class CountriesVM: ObservableObject {
         }
 
         // Setup Auto-detected Country based on Device Locale Region
-        if config.showAutoDetect, let region = Locale.current.regionCode {
+        if config.showAutoDetect, let region = CountryModel.currentRegionCode {
             if var auto = list.first(where: { $0.isoCode.uppercased() == region.uppercased() }) {
                 if let selected = selectedCountryModel, auto == selected {
                     auto.isSelected = true
@@ -91,6 +91,29 @@ class CountriesVM: ObservableObject {
         }
         return dict.map { (letter: $0.key, countries: $0.value) }
             .sorted { $0.letter < $1.letter }
+    }
+
+    /// Syncs an externally changed selection from the parent view without resetting search text.
+    func syncExternalSelection(_ country: CountryModel?) {
+        guard selectedCountryModel != country else { return }
+        selectedCountryModel = country
+
+        for i in 0..<tempList.count {
+            tempList[i].isSelected = (country != nil && tempList[i] == country)
+        }
+        for i in 0..<filteredCountryList.count {
+            filteredCountryList[i].isSelected = (country != nil && filteredCountryList[i] == country)
+        }
+        for i in 0..<favoriteCountries.count {
+            favoriteCountries[i].isSelected = (country != nil && favoriteCountries[i] == country)
+        }
+        if var auto = autoDetectedCountry {
+            auto.isSelected = (country != nil && auto == country)
+            autoDetectedCountry = auto
+        }
+        for i in 0..<recentCountries.count {
+            recentCountries[i].isSelected = (country != nil && recentCountries[i] == country)
+        }
     }
 
     // Centralized selection update logic

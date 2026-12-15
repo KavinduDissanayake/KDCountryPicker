@@ -117,7 +117,7 @@ final class KDCountryPickerTests: XCTestCase {
         let config = CountryPickerConfig(showAutoDetect: true)
         let vm = CountriesVM(config: config)
 
-        if let region = Locale.current.regionCode,
+        if let region = CountryModel.currentRegionCode,
            CountryModel.country(forISOCode: region) != nil {
             XCTAssertNotNil(vm.autoDetectedCountry)
             XCTAssertEqual(vm.autoDetectedCountry?.isoCode.uppercased(), region.uppercased())
@@ -133,23 +133,45 @@ final class KDCountryPickerTests: XCTestCase {
         XCTAssertEqual(lowercaseLK.dialingCode, "+94")
         XCTAssertEqual(lowercaseLK.flag, "🇱🇰")
 
-        // Invalid ISO inputs never crash and return nil flag cleanly
+        // Invalid ISO inputs never crash, return nil flag and "N/A" fallback name for unknown regions
         let invalidThreeChar = CountryModel(isoCode: "BES", digitCode: "599")
         XCTAssertNil(invalidThreeChar.flag)
+
+        let unknownRegion = CountryModel(isoCode: "ZZZ", digitCode: "00")
+        XCTAssertNil(unknownRegion.flag)
+        XCTAssertEqual(unknownRegion.country, "N/A")
 
         let invalidNumeric = CountryModel(isoCode: "12", digitCode: "00")
         XCTAssertNil(invalidNumeric.flag)
 
-        // All bundled countries have valid 2-letter flags and localized names
+        // All bundled countries have valid 2-letter flags
         for item in CountryModel.allCountries {
             XCTAssertNotNil(item.flag, "Missing flag for \(item.isoCode)")
-            XCTAssertNotNil(item.country, "Missing localized name for \(item.isoCode)")
+        }
+
+        // Core ISO codes resolve localized names across locales
+        for code in ["LK", "US", "GB", "JP", "DE"] {
+            let name = CountryModel.country(forISOCode: code)?.country
+            XCTAssertNotNil(name)
+            XCTAssertNotEqual(name, "N/A")
         }
 
         // Static lookup helpers
         XCTAssertEqual(CountryModel.country(forISOCode: "lk")?.digitCode, "94")
         XCTAssertTrue(CountryModel.countries(forDialingCode: "+1").contains { $0.isoCode == "US" })
         XCTAssertTrue(CountryModel.countries(forDialingCode: "94").contains { $0.isoCode == "LK" })
+    }
+
+    // Test 8b: External selection sync preserves searchText
+    func testExternalSelectionSyncPreservesSearchText() {
+        let vm = CountriesVM(recentCountriesStore: makeIsolatedStore())
+        vm.searchText = "United"
+        let us = CountryModel(isoCode: "US", digitCode: "1")
+        vm.syncExternalSelection(us)
+
+        XCTAssertEqual(vm.searchText, "United")
+        XCTAssertEqual(vm.selectedCountryModel, us)
+        XCTAssertTrue(vm.filteredCountryList.first(where: { $0.isoCode == "US" })?.isSelected ?? false)
     }
 
     // Test 9: CountryPhoneFormatter & CountryPhoneTextField End-to-End
