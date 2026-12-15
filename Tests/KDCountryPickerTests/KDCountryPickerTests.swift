@@ -178,7 +178,7 @@ final class KDCountryPickerTests: XCTestCase {
     func testCountryPhoneFormatterAndTextField() {
         let lk = CountryModel(isoCode: "LK", digitCode: "94")
         XCTAssertEqual(
-            CountryPhoneFormatter.e164String(country: lk, rawPhoneNumber: "077 123-4567"),
+            CountryPhoneFormatter.e164String(country: lk, rawPhoneNumber: "077-½² 123-4567"),
             "+94771234567"
         )
         XCTAssertEqual(

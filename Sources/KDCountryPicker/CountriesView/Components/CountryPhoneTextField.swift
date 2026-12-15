@@ -9,9 +9,9 @@ import SwiftUI
 
 /// Utility for formatting selected country + subscriber number into clean E.164 strings.
 public enum CountryPhoneFormatter {
-    /// Extracts digits only from a raw phone number input.
+    /// Extracts ASCII digits (`0`–`9`) only from a raw phone number input for strict E.164 compliance.
     public static func digitsOnly(_ input: String) -> String {
-        String(input.filter(\.isNumber))
+        String(input.filter { $0.isASCII && $0.isNumber })
     }
 
     /// Formats a `CountryModel` and raw phone string into an E.164 phone number (e.g. `"+94771234567"`).
