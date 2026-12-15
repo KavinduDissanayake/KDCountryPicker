@@ -1,120 +1,81 @@
 # KDCountryPicker
 
-![Swift](https://img.shields.io/badge/Swift-5.7%2B-orange.svg)
+![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange.svg)
 ![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20macOS%20%7C%20tvOS-lightgrey.svg)
 ![SPM](https://img.shields.io/badge/SPM-compatible-brightgreen.svg)
 [![Release](https://img.shields.io/github/v/tag/KavinduDissanayake/KDCountryPicker?label=release)](https://github.com/KavinduDissanayake/KDCountryPicker/releases)
 
-A simple, highly configurable SwiftUI country picker. It uses unicode for country flags, supports search, favorites, recently-used and device auto-detect, and lets it automatically scroll to the previously selected country.
+A lightweight, highly configurable SwiftUI country picker and phone-code input component. Uses Unicode regional flags, supports search (including `+` dialing prefixes), favorites, recently-used persistence, allow/exclude filtering, and device locale auto-detection.
 
-## Features
+## What's New in v1.1.0
 
-- 🔍 **Search** by country name, ISO code, or dialing code
-- ⭐ **Pinned favorites** — pin any set of countries to the top (e.g. `["LK", "US", "GB"]`)
-- 🕒 **Recently used** — automatically tracks and persists the last countries the user picked
-- 📍 **Auto-detect** — suggests the country matching the device's locale/region
-- 🔤 **A-Z grouping** with a quick-scroll index on the side
-- 🎨 **Full styling control** via `CountryPickerConfig` (fonts, colors, row/search bar/list appearance)
-- 🧭 Auto-scrolls to the previously selected country when the picker opens
-- ✅ Cross-platform: iOS, macOS, tvOS
+- **Drop-In `CountryPhoneTextField` & `CountryPhoneFormatter`** — Ready-to-use inline phone input component (tappable flag + dialing code pill + subscriber number field + automatic E.164 formatting).
+- **`@Binding` Initializers on `CountriesView`** — Bind directly via `CountriesView(selection: $country)` alongside the existing closure initializer, now backed by `@StateObject` so parent redraws preserve search state.
+- **Allowlist & Blocklist Filtering (`allowedCountries` / `excludedCountries`)** — Restrict the picker to supported markets or exclude specific regions via `CountryPickerConfig`.
+- **`+` Prefix Search & Static Country Lookups** — Search `"+94"` directly, look up `CountryModel.country(forISOCode:)`, `CountryModel.countries(forDialingCode:)`, and `CountryModel.currentLocaleCountry`, with crash-safe Unicode flag parsing and VoiceOver labels.
+- **Apple Privacy Manifest (`PrivacyInfo.xcprivacy`)** — Bundled for App Store submission compliance.
 
-#### Requirements
+## Requirements
 * iOS 14+ / macOS 11+ / tvOS 14+
-* Xcode 14+
-* Swift 5.7+ (Swift Package Manager tools version 5.7)
+* Xcode 15+
+* Swift 5.9+
 
 ## Installation
-
-KDCountryPicker is available via [Swift Package Manager](https://swift.org/package-manager/).
-
-### Xcode
-
-`File > Add Package Dependencies...` and enter:
-
-```
-https://github.com/KavinduDissanayake/KDCountryPicker
-```
-
-Then pick a version rule (e.g. "Up to Next Major Version" starting at `1.0.0`).
 
 ### Package.swift
 
 ```swift
 dependencies: [
-    // Pin to a major version (recommended) — gets non-breaking updates automatically
-    .package(url: "https://github.com/KavinduDissanayake/KDCountryPicker", from: "1.0.0")
-
-    // Or pin to an exact release
-    // .package(url: "https://github.com/KavinduDissanayake/KDCountryPicker", exact: "1.0.0")
-
-    // Or track a specific branch (not recommended for production)
-    // .package(url: "https://github.com/KavinduDissanayake/KDCountryPicker", branch: "main")
+    .package(url: "https://github.com/KavinduDissanayake/KDCountryPicker", from: "1.1.0")
 ]
 ```
 
-Then add `"KDCountryPicker"` to your target's `dependencies`. See the [Releases](https://github.com/KavinduDissanayake/KDCountryPicker/releases) page for the changelog of each tagged version.
-
 ## Usage
 
-### SwiftUI
+### 1. Inline Phone Input (`CountryPhoneTextField`)
 
 ```swift
-@State var showingModalView = false
-// Initial model — can be changed
-@State var selectedCountryModel: CountryModel = CountryModel(isoCode: "LK", digitCode: "94")
+import SwiftUI
+import KDCountryPicker
 
-.sheet(isPresented: $showingModalView) {
-    VStack {
-        // Header
-        CountriesView(
-            selectedCountryModel: selectedCountryModel,
-            getSelectedModel: { selectedCountry in
-                self.showingModalView.toggle()
-                selectedCountryModel = selectedCountry
-            }
-        )
+struct SignUpView: View {
+    @State private var country = CountryModel.country(forISOCode: "LK") ?? CountryModel(isoCode: "LK", digitCode: "94")
+    @State private var phone = ""
+    @State private var e164 = ""
+
+    var body: some View {
+        CountryPhoneTextField(
+            country: $country,
+            phoneNumber: $phone,
+            placeholder: "77 123 4567",
+            config: CountryPickerConfig(favoriteCountries: ["LK", "US", "GB"])
+        ) { formattedE164 in
+            e164 = formattedE164 // e.g. "+94771234567"
+        }
+        .padding()
     }
 }
 ```
 
-### Configuration
-
-Pass a `CountryPickerConfig` to customize behavior and appearance:
+### 2. Modal `CountriesView` (Binding or Closure)
 
 ```swift
-CountriesView(
-    selectedCountryModel: selectedCountryModel,
-    config: CountryPickerConfig(
-        favoriteCountries: ["LK", "US", "GB", "CA", "SG"],
-        showFavorites: true,
-        showAutoDetect: true,
-        showRecents: true,
-        maxRecentCountries: 5
-    ),
-    getSelectedModel: { selectedCountry in
-        self.showingModalView.toggle()
-        selectedCountryModel = selectedCountry
+@State private var showingPicker = false
+@State private var selectedCountry = CountryModel(isoCode: "LK", digitCode: "94")
+
+.sheet(isPresented: $showingPicker) {
+    CountriesView(
+        selection: $selectedCountry,
+        config: CountryPickerConfig(
+            favoriteCountries: ["LK", "US", "GB", "SG"],
+            allowedCountries: [],     // empty = allow all
+            excludedCountries: ["AQ"] // exclude specific ISO codes
+        )
+    ) { _ in
+        showingPicker = false
     }
-)
+}
 ```
-
-Key `CountryPickerConfig` options:
-
-| Property | Default | Description |
-|---|---|---|
-| `showFlag` | `true` | Show the country flag emoji in each row |
-| `showDialingCode` | `true` | Show the dialing code in each row |
-| `favoriteCountries` | `[]` | ISO codes pinned to a "Favorites" section |
-| `showFavorites` | `true` | Toggle the "Favorites" section |
-| `showAutoDetect` | `true` | Toggle the device-locale "Suggested Country" section |
-| `showRecents` | `true` | Toggle the "Recent" section of previously selected countries |
-| `maxRecentCountries` | `5` | Max number of countries kept in the "Recent" section |
-| `flagSize`, `rowHeight`, `rowPadding` | — | Row layout customization |
-| `searchBarPlaceholder`, `searchBarCornerRadius`, `searchBarBackgroundColor`, `searchBarTextColor`, `searchBarFont` | — | Search bar styling |
-| `listBackgroundColor`, `headerFont`, `headerTextColor` | — | List/section styling |
-| `textColor`, `dialingCodeColor`, `checkmarkColor`, `font`, `flagFont`, `dialingCodeFont` | — | Row text styling |
-
-The "Recent" list is persisted across app launches (via `UserDefaults`), so a user's previously selected countries are still there the next time the picker opens.
 
 #### Demo image
 <img align="center" src="https://github.com/KavinduDissanayake/KDCountryPicker/blob/main/Ss/swiftui%20banner.png">

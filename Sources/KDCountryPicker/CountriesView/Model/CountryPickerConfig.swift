@@ -18,11 +18,13 @@ public class CountryPickerConfig {
     public var flagFont: Font
     public var dialingCodeFont: Font
     public var favoriteCountries: [String] // ISO codes (e.g. ["LK", "US", "GB"])
+    public var allowedCountries: [String]  // Empty means all countries allowed
+    public var excludedCountries: [String] // ISO codes excluded from picker
     public var showFavorites: Bool
     public var showAutoDetect: Bool
     public var showRecents: Bool
     public var maxRecentCountries: Int
-    
+
     // UI Customization properties
     public var flagSize: CGFloat
     public var rowHeight: CGFloat?
@@ -35,7 +37,7 @@ public class CountryPickerConfig {
     public var listBackgroundColor: Color
     public var headerFont: Font
     public var headerTextColor: Color
-    
+
     public init(
         showFlag: Bool = true,
         showDialingCode: Bool = true,
@@ -46,6 +48,8 @@ public class CountryPickerConfig {
         flagFont: Font = .title3,
         dialingCodeFont: Font = .body,
         favoriteCountries: [String] = [],
+        allowedCountries: [String] = [],
+        excludedCountries: [String] = [],
         showFavorites: Bool = true,
         showAutoDetect: Bool = true,
         showRecents: Bool = true,
@@ -71,6 +75,8 @@ public class CountryPickerConfig {
         self.flagFont = flagFont
         self.dialingCodeFont = dialingCodeFont
         self.favoriteCountries = favoriteCountries
+        self.allowedCountries = allowedCountries
+        self.excludedCountries = excludedCountries
         self.showFavorites = showFavorites
         self.showAutoDetect = showAutoDetect
         self.showRecents = showRecents
@@ -92,18 +98,26 @@ public class CountryPickerConfig {
 // MARK: - Cross-Platform Color Helpers
 extension Color {
     public static var platformSecondaryBackground: Color {
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !os(watchOS)
+        #if os(tvOS)
+        return Color.gray.opacity(0.2)
+        #else
         return Color(uiColor: .secondarySystemBackground)
+        #endif
         #elseif canImport(AppKit)
         return Color(NSColor.windowBackgroundColor)
         #else
         return Color.gray.opacity(0.15)
         #endif
     }
-    
+
     public static var platformSystemGray5: Color {
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !os(watchOS)
+        #if os(tvOS)
+        return Color.gray.opacity(0.25)
+        #else
         return Color(uiColor: .systemGray5)
+        #endif
         #elseif canImport(AppKit)
         return Color(NSColor.controlBackgroundColor)
         #else

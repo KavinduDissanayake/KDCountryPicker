@@ -7,7 +7,7 @@ class CountriesVM: ObservableObject {
             searchWithText()
         }
     }
-    
+
     @Published var selectedCountryModel: CountryModel? = nil
     @Published var filteredCountryList: [CountryModel] = []
     @Published var tempList: [CountryModel] = []
@@ -18,35 +18,50 @@ class CountriesVM: ObservableObject {
     var config: CountryPickerConfig
     let recentCountriesStore: RecentCountriesStore
 
-    init(selectedCountryModel: CountryModel? = nil, config: CountryPickerConfig = CountryPickerConfig(), recentCountriesStore: RecentCountriesStore = RecentCountriesStore()) {
+    init(
+        selectedCountryModel: CountryModel? = nil,
+        config: CountryPickerConfig = CountryPickerConfig(),
+        recentCountriesStore: RecentCountriesStore = RecentCountriesStore()
+    ) {
         self.selectedCountryModel = selectedCountryModel
         self.config = config
         self.recentCountriesStore = recentCountriesStore
 
-        // Initialize list and mark current selection
-        var list = staticCountryList
+        let allowedSet = Set(config.allowedCountries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }.filter { !$0.isEmpty })
+        let excludedSet = Set(config.excludedCountries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }.filter { !$0.isEmpty })
+
+        // Apply allowlist and blocklist filters before building sections
+        var list = staticCountryList.filter { item in
+            let code = item.isoCode.uppercased()
+            if !allowedSet.isEmpty && !allowedSet.contains(code) {
+                return false
+            }
+            if excludedSet.contains(code) {
+                return false
+            }
+            return true
+        }
+
         if let selected = selectedCountryModel {
-            for i in 0..<list.count {
-                if list[i] == selected {
-                    list[i].isSelected = true
-                }
+            for i in 0..<list.count where list[i] == selected {
+                list[i].isSelected = true
             }
         }
-        
+
         self.tempList = list
         self.filteredCountryList = list
-        
-        // Setup Pinned Favorites
+
+        // Setup Pinned Favorites (preserving order specified in favoriteCountries when possible)
         if config.showFavorites {
-            self.favoriteCountries = list.filter { item in
-                config.favoriteCountries.map { $0.uppercased() }.contains(item.isoCode.uppercased())
+            let favOrder = config.favoriteCountries.map { $0.uppercased() }
+            self.favoriteCountries = favOrder.compactMap { code in
+                list.first { $0.isoCode.uppercased() == code }
             }
         }
-        
+
         // Setup Auto-detected Country based on Device Locale Region
         if config.showAutoDetect, let region = Locale.current.regionCode {
             if var auto = list.first(where: { $0.isoCode.uppercased() == region.uppercased() }) {
-                // If it is the selected one, mark it as selected
                 if let selected = selectedCountryModel, auto == selected {
                     auto.isSelected = true
                 }
@@ -68,7 +83,7 @@ class CountriesVM: ObservableObject {
             self.recentCountries = recents
         }
     }
-    
+
     // Grouped countries for A-Z section grouping
     var groupedCountries: [(letter: String, countries: [CountryModel])] {
         let dict = Dictionary(grouping: filteredCountryList) { country in
@@ -77,33 +92,28 @@ class CountriesVM: ObservableObject {
         return dict.map { (letter: $0.key, countries: $0.value) }
             .sorted { $0.letter < $1.letter }
     }
-    
+
     // Centralized selection update logic
     func selectCountry(_ country: CountryModel) {
         selectedCountryModel = country
-        
-        // Update tempList
+
         for i in 0..<tempList.count {
             tempList[i].isSelected = (tempList[i] == country)
         }
-        
-        // Update filteredList
+
         for i in 0..<filteredCountryList.count {
             filteredCountryList[i].isSelected = (filteredCountryList[i] == country)
         }
-        
-        // Update favorites
+
         for i in 0..<favoriteCountries.count {
             favoriteCountries[i].isSelected = (favoriteCountries[i] == country)
         }
-        
-        // Update auto-detected
+
         if var auto = autoDetectedCountry {
             auto.isSelected = (auto == country)
             autoDetectedCountry = auto
         }
 
-        // Update recently used countries
         if config.showRecents {
             var selectedCountry = country
             selectedCountry.isSelected = true
@@ -124,15 +134,17 @@ class CountriesVM: ObservableObject {
 
 extension CountriesVM {
     func searchWithText() {
-        if searchText.isEmpty {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty {
             filteredCountryList = tempList
         } else {
+            let strippedPlusQuery = query.hasPrefix("+") ? String(query.dropFirst()) : query
             filteredCountryList = tempList.filter { country in
-                (country.country?.localizedCaseInsensitiveContains(searchText) ?? false) ||
-                (country.digitCode.contains(searchText)) ||
-                (country.isoCode.localizedCaseInsensitiveContains(searchText))
+                (country.country?.localizedCaseInsensitiveContains(query) ?? false) ||
+                (!strippedPlusQuery.isEmpty && country.digitCode.contains(strippedPlusQuery)) ||
+                ((country.dialingCode ?? "").contains(query)) ||
+                country.isoCode.localizedCaseInsensitiveContains(query)
             }
         }
     }
 }
-
