@@ -39,7 +39,6 @@ let isoToDigitCountryCodeDictionary: [String: String] = [
     "BR": "55",
     "IO": "246",
     "BG": "359",
-    "BES": "599",
     "BF": "226",
     "BI": "257",
     "BQ": "599",
